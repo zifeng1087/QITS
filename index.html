@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TTTS - 印尼合规出口溯源系统</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;}
+body{background:#f3f7fb;}
+.container{max-width:1200px;margin:0 auto;padding:20px 16px;}
+.header{background:#193b70;color:white;padding:24px;border-radius:12px;}
+.lang-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap;}
+.lang-btn{padding:6px 12px;border:1px solid #cbd5e0;background:#f7fafc;border-radius:6px;font-size:14px;cursor:pointer;}
+.lang-btn.active{background:#193b70;color:#fff;border-color:#193b70;}
+.section{background:#fff;border-radius:12px;padding:24px;margin-top:20px;box-shadow:0 2px 12px rgba(0,0,0,0.07);}
+.demo-card-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;margin-top:16px;}
+.demo-card{border:1px solid #dde2ec;border-radius:10px;padding:18px;cursor:pointer;transition:0.2s;}
+.demo-card:hover{box-shadow:0 4px 14px rgba(25,59,112,0.12);}
+.demo-tag{display:inline-block;background:#dc2626;color:white;padding:3px 8px;font-size:12px;border-radius:4px;margin-bottom:8px;}
+.btn-primary{background:#193b70;color:white;border:none;padding:10px 18px;border-radius:6px;margin-top:12px;cursor:pointer;font-size:15px;}
+.btn-secondary{background:#546279;color:white;border:none;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:14px;margin-left:8px;}
+ul{padding-left:20px;line-height:1.7;margin:10px 0;}
+footer{margin-top:30px;padding:16px;background:#e8ecf3;border-radius:10px;font-size:13px;line-height:1.7;color:#334155;}
+.empty-text{text-align:center;padding:24px;color:#64748b;}
+.hide{display:none !important;}
+.demo-top-tag{background:#dc2626;color:#fff;padding:6px 10px;border-radius:6px;font-size:13px;margin-bottom:12px;}
+.qrwrap{margin-top:16px;padding:14px;border:1px dashed #b8c2d1;border-radius:8px;}
+#qrcode{margin:10px 0;}
+.preview-page{background:#f8fafc;padding:18px;border-radius:8px;margin-top:14px;border:1px solid #e2e8f0;}
+h3{margin-bottom:12px;color:#193b70;font-size:18px;}
+h4{color:#193b70;margin:16px 0 10px;font-size:16px;}
+table{width:100%;font-size:14px;line-height:1.7;border-collapse:collapse;}
+td{padding:7px 5px;border-bottom:1px solid #eee;}
+td:first-child{width:44%;font-weight:500;}
+.divider-line{border-top:1px solid #cbd5e0;margin:14px 0;}
+.attach-item{margin:6px 0;}
+.attach-item a{color:#193b70;text-decoration:none;}
+.page-wrap{min-height:85vh;}
+.nav-tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;}
+.tab-btn{padding:8px 14px;border:1px solid #193b70;background:#fff;color:#193b70;border-radius:6px;cursor:pointer;}
+.tab-btn.active{background:#193b70;color:#fff;}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e0;border-radius:6px;font-size:14px;margin:6px 0 12px;}
+label{display:block;font-size:14px;font-weight:500;color:#2a3342;margin-top:8px;}
+.tip-sm{font-size:12px;color:#64748b;margin:4px 0 10px;}
+</style>
+</head>
+<body>
+<div class="page-wrap container">
+  <div class="lang-bar">
+    <button class="lang-btn active" onclick="setLang('zh')">中文</button>
+    <button class="lang-btn" onclick="setLang('en')">English</button>
+    <button class="lang-btn" onclick="setLang('id')">Bahasa Indonesia</button>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchView('home')">🏠门户首页</button>
+    <button class="tab-btn" onclick="switchView('query')">🔍溯源查询</button>
+    <button class="tab-btn" onclick="switchView('scan')">📱扫码H5预览</button>
+  </div>
+  <div id="view-home">
+    <div class="header">
+      <h1 id="homeTitle">天纺标-印尼合规出口溯源管理系统</h1>
+      <p id="homeSubTitle">面向出口企业、印尼海关、进口商；用于通关核查、监管核验、终端产品溯源</p>
+      <button class="btn-primary" onclick="switchView('query')" id="homeGotoQuery">前往溯源查询</button>
+    </div>
+    <div class="section">
+      <h2 id="introTitle">系统介绍</h2>
+      <div id="introBody"></div>
+    </div>
+    <div class="section">
+      <h2 id="demoTitle">📌 案例展示</h2>
+      <p id="demoDesc">档案数据读取自 trace-db.json</p>
+      <div class="demo-card-wrap" id="demoCardWrap"></div>
+    </div>
+    <footer id="homeDisclaimer"></footer>
+  </div>
+  <div id="view-query" class="hide">
+    <div class="header">
+      <h1 id="queryPageTitle">溯源档案查询</h1>
+    </div>
+    <div class="section">
+      <h3 id="searchTitle">🔎输入批次号 / LPPH报告编号查询</h3>
+      <label id="labBatch">出口批次号 Batch Number</label>
+      <input id="inpBatch" placeholder="TF-IDN-xxxx-xxxx">
+      <label id="labLpph">LPPH报告编号 LPPH Report No.</label>
+      <input id="inpLpph" placeholder="LPPH-xxxx-xxxx">
+      <p class="tip-sm" id="searchTip">演示批次 TF-IDN-2026-DEMO-001</p>
+      <button class="btn-primary" onclick="doQuery()">开始查询 Search</button>
+      <button class="btn-secondary" onclick="exportPdf()" id="pdfBtn" style="display:none">📄导出PDF</button>
+      <div class="hide" id="resultCard">
+        <div class="demo-top-tag" id="demoTopTag">⚠️演示案例 DEMO｜KASUS DEMONSTRASI</div>
+        <div class="qrwrap">
+          <div id="qrcode"></div>
+          <p class="tip-sm" id="qrTip">扫码访问本档案H5页面</p>
+        </div>
+        <div class="preview-page" id="resultHtml"></div>
+      </div>
+    </div>
+    <footer id="queryDisclaimer"></footer>
+  </div>
+  <div id="view-scan" class="hide">
+    <div class="header">
+      <h1 id="scanPageTitle">印尼清真出口溯源档案（手机扫码）</h1>
+    </div>
+    <div class="section">
+      <div class="demo-top-tag" id="scanDemoTag">⚠️演示案例 DEMO｜KASUS DEMONSTRASI</div>
+      <div id="scanContentBox"></div>
+    </div>
+    <footer id="scanDisclaimer"></footer>
+  </div>
+</div>
+
+<script>
+let memDB = [];
+let currentLang = "zh";
+let hitQueryData = null;
+// =========关键：加载线上json文件，代替浏览器内存，海外扫码也可以读取==========
+async function loadDB(){
+  try{
+    //自动适配环境：h5真实域名下读取同域名trace-db.json
+    const jsonUrl = new URL("./trace-db.json", window.location.href).href;
+    const res = await fetch(jsonUrl);
+    memDB = await res.json();
+    renderHomePage();
+    //url参数，如果是扫码访问 ?batch=xxx
+    const urlParams = new URLSearchParams(window.location.search);
+    const scanBatch = urlParams.get('batch');
+    if(scanBatch){
+      document.getElementById("inpBatch").value = scanBatch;
+      switchView('query');
+      setTimeout(()=>doQuery(),300);
+    }
+  }catch(e){
+    console.error("读取trace-db.json失败",e);
+  }
+}
+
+const pageText = {
+  zh:{
+    homeTitle:"天纺标-印尼合规出口溯源管理系统",
+    homeSubTitle:"面向出口企业、印尼海关、进口商；用于通关核查、监管核验、终端产品溯源",
+    homeGotoQuery:"前往溯源查询",
+    introTitle:"系统介绍",
+    introBody:`
+<ul>
+<li>依据BPJPH条例、印尼政府42号法令、LPH-KHT清真认证作业指导书构建；</li>
+<li>支持LPPH装船前检验报告、Halal清真证书、SJPH清真体系、集装箱货运信息统一归档；</li>
+<li>支持印尼海关通关核查、进口商核验、终端扫码溯源；</li>
+<li>本系统属于第三方证据归档管理平台，不签发清真证书，证书由BPJPH/LPH-KHT官方签发。</li>
+</ul>`,
+    demoTitle:"📌 案例展示",
+    demoDesc:"档案读取 trace-db.json",
+    disclaimer:`<strong>业务免责声明：</strong>本溯源平台仅为第三方证据归档系统，不签发印尼清真证书，不干预LPH-KHT审计结果；LPPH审核报告与清真证书由LPH-KHT以及印尼BPJPH官方体系签发；印尼海关清关生效需要LPH-KHT将LPPH报告上报印尼SINSW国家单一窗口。`,
+    queryPageTitle:"溯源档案查询",
+    searchTitle:"🔎输入批次号 / LPPH报告编号查询",
+    labBatch:"出口批次号 Batch Number",
+    labLpph:"LPPH报告编号 LPPH Report No.",
+    searchTip:"演示批次 TF-IDN-2026-DEMO-001",
+    btnSearch:"开始查询 Search",
+    qrTip:"扫码访问本档案H5页面",
+    noRecord:"未找到溯源档案！",
+    blockBase:"一、主体与货物基础信息",
+    blockHalal:"二、Halal清真证书信息",
+    blockLpph:"三、LPPH装船前检验报告信息",
+    blockSjph:"四、SJPH清真体系信息",
+    blockAttach:"五、附件材料",
+    exporter:"出口企业",exporterAddr:"企业地址",nibNo:"NIB企业编号",product:"出口产品",hsCode:"HS编码",
+    grossWeight:"毛重",netWeight:"净重",containerNo:"集装箱号",sealNo:"封条号",
+    halalCertNo:"Halal证书编号",halalIssuer:"签发机构",halalIssueDate:"签发日期",halalValidUntil:"有效期至",halalStatus:"证书状态",
+    lpphIssuer:"检验机构",lpphIssueDate:"LPPH签发日期",lpphResult:"检验结果",sinswSubmit:"SINSW国家单一窗口上报状态",
+    sjphVer:"SJPH手册版本",halalSupervisor:"清真监督员",summary:"溯源摘要"
+  },
+  en:{
+    homeTitle:"TTTS Indonesia Halal Export Traceability Management System",
+    homeSubTitle:"For Exporters, Indonesia Customs & Importers; For customs clearance inspection, regulatory verification & end-product traceability.",
+    homeGotoQuery:"Go To Trace Query",
+    introTitle:"System Introduction",
+    introBody:`
+<ul>
+<li>Built complying with BPJPH Regulation, Gov.Reg 42/2024 & LPH-KHT Halal audit work instruction;</li>
+<li>Central archive for LPPH pre-shipment inspection report, Halal Certificate, SJPH halal system & container shipment data;</li>
+<li>Support Indonesia customs clearance check, importer verification & QR-code traceability;</li>
+<li>This platform is third-party evidence archive only. It does NOT issue halal certificates. Official certificates are issued by BPJPH / LPH-KHT.</li>
+</ul>`,
+    demoTitle:"📌 Demo Case Gallery",
+    demoDesc:"Records loaded from trace-db.json",
+    disclaimer:`<strong>Disclaimer:</strong> This traceability platform is only a third-party evidence filing system. It does NOT issue Indonesian halal certificates and does not interfere with LPH-KHT audit results. LPPH review reports and halal certificates are issued by LPH-KHT and official Indonesian BPJPH. For customs clearance in Indonesia, LPH-KHT must submit LPPH report to Indonesia SINSW National Single Window.`,
+    queryPageTitle:"Traceability File Query",
+    searchTitle:"🔎 Input Batch No / LPPH Report No for query",
+    labBatch:"Batch Number",labLpph:"LPPH Report No.",
+    searchTip:"Demo batch TF-IDN-2026-DEMO-001",
+    btnSearch:"Search",qrTip:"Scan QR-Code open mobile H5 file",
+    noRecord:"Traceability record not found!",
+    blockBase:"1. Basic Entity & Shipment Info",
+    blockHalal:"2. Halal Certificate Information",
+    blockLpph:"3. LPPH Pre-Shipment Inspection Report",
+    blockSjph:"4. SJPH Halal System Info",
+    blockAttach:"5. Attachment Documents",
+    exporter:"Exporter Company",exporterAddr:"Company Address",nibNo:"NIB Number",product:"Export Product",hsCode:"HS-Code",
+    grossWeight:"Gross Weight",netWeight:"Net Weight",containerNo:"Container No.",sealNo:"Seal No.",
+    halalCertNo:"Halal Certificate No.",halalIssuer:"Issuing Authority",halalIssueDate:"Issue Date",halalValidUntil:"Valid Until",halalStatus:"Certificate Status",
+    lpphIssuer:"Inspection Body",lpphIssueDate:"LPPH Issue Date",lpphResult:"Inspection Result",sinswSubmit:"SINSW National Single Window Status",
+    sjphVer:"SJPH Manual Version",halalSupervisor:"Halal Supervisor",summary:"Trace Summary"
+  },
+  id:{
+    homeTitle:"Sistem Manajemen Pelacakan Ekspor Halal Indonesia TTTS",
+    homeSubTitle:"Untuk Eksportir, Bea Cukai Indonesia & Importir; untuk pemeriksaan kepabeanan, verifikasi regulator dan pelacakan produk akhir.",
+    homeGotoQuery:"Buka Pencarian Pelacakan",
+    introTitle:"Pengantar Sistem",
+    introBody:`
+<ul>
+<li>Dibangun sesuai Peraturan BPJPH, Peraturan Pemerintah RI No.42 Tahun 2024 dan Instruksi Kerja Audit Halal LPH-KHT;</li>
+<li>Arsip terpusat laporan inspeksi sebelum pengiriman LPPH, sertifikat halal, sistem SJPH dan data pengiriman kontainer;</li>
+<li>Mendukung pemeriksaan kepabeanan Indonesia, verifikasi importir dan pelacakan kode QR;</li>
+<li>Platform ini hanya arsip bukti pihak ketiga. TIDAK menerbitkan sertifikat halal. Sertifikat resmi diterbitkan BPJPH / LPH-KHT.</li>
+</ul>`,
+    demoTitle:"📌 Galeri Kasus Demo",
+    demoDesc:"Data dari trace-db.json",
+    disclaimer:`<strong>Peringatan:</strong> Platform pelacakan ini hanyalah sistem arsip bukti pihak ketiga, TIDAK menerbitkan sertifikat halal Indonesia dan tidak campur tangan hasil audit LPH-KHT. Laporan LPPH dan sertifikat halal diterbitkan oleh LPH-KHT dan sistem resmi BPJPH Indonesia. Untuk kepabeanan Indonesia, LPH-KHT wajib mengirim laporan LPPH ke Jendela Tunggal Nasional SINSW Indonesia.`,
+    queryPageTitle:"Pencarian Berkas Pelacakan",
+    searchTitle:"🔎 Masukkan Nomor Batch / Nomor Laporan LPPH",
+    labBatch:"Nomor Batch",labLpph:"Nomor Laporan LPPH",
+    searchTip:"Demo batch TF-IDN-2026-DEMO-001",
+    btnSearch:"Cari",qrTip:"Pindai kode QR buka halaman H5 ponsel",
+    noRecord:"Berkas pelacakan tidak ditemukan!",
+    blockBase:"1. Informasi Dasar Perusahaan & Pengiriman",
+    blockHalal:"2. Informasi Sertifikat Halal",
+    blockLpph:"3. Laporan Inspeksi Sebelum Pengiriman LPPH",
+    blockSjph:"4. Informasi Sistem Halal",
+    blockAttach:"5. Dokumen Lampiran",
+    exporter:"Perusahaan Eksportir",exporterAddr:"Alamat Perusahaan",nibNo:"Nomor NIB",product:"Produk Ekspor",hsCode:"Kode HS",
+    grossWeight:"Berat Kotor",netWeight:"Berat Bersih",containerNo:"Nomor Kontainer",sealNo:"Nomor Segel",
+    halalCertNo:"Nomor Sertifikat Halal",halalIssuer:"Lembaga Penerbit",halalIssueDate:"Tanggal Terbit",halalValidUntil:"Berlaku Sampai",halalStatus:"Status Sertifikat",
+    lpphIssuer:"Lembaga Inspeksi",lpphIssueDate:"Tanggal Terbit LPPH",lpphResult:"Hasil Inspeksi",sinswSubmit:"Status Kirim ke Jendela Tunggal Nasional SINSW",
+    sjphVer:"Versi Buku Panduan SJPH",halalSupervisor:"Pengawas Halal",summary:"Ringkasan Pelacakan"
+  }
+};
+
+function switchView(mode){
+  ["view-home","view-query","view-scan"].forEach(id=>document.getElementById(id).classList.add("hide"));
+  document.getElementById("view-"+mode).classList.remove("hide");
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  const btns = document.querySelectorAll(".tab-btn");
+  for(let b of btns){
+    if(b.innerText.indexOf(mode==='home'?'🏠':mode==='query'?'🔍':'📱')>=0) b.classList.add("active");
+  }
+  if(mode==="home") renderHomePage();
+}
+
+function setLang(lang){
+  currentLang = lang;
+  document.querySelectorAll(".lang-btn").forEach(b=>b.classList.remove("active"));
+  event.target.classList.add("active");
+  renderHomePage();
+  if(hitQueryData) renderQueryResult(hitQueryData);
+}
+
+function renderHomePage(){
+  const t = pageText[currentLang];
+  document.getElementById("homeTitle").innerText = t.homeTitle;
+  document.getElementById("homeSubTitle").innerText = t.homeSubTitle;
+  document.getElementById("homeGotoQuery").innerText = t.homeGotoQuery;
+  document.getElementById("introTitle").innerText = t.introTitle;
+  document.getElementById("introBody").innerHTML = t.introBody;
+  document.getElementById("demoTitle").innerText = t.demoTitle;
+  document.getElementById("demoDesc").innerText = t.demoDesc;
+  document.getElementById("homeDisclaimer").innerHTML = t.disclaimer;
+  const demoList = memDB.filter(x=>x.is_demo===1);
+  const wrap = document.getElementById("demoCardWrap");
+  if(!demoList.length){ wrap.innerHTML="<div class='empty-text'>暂无演示案例</div>";return; }
+  wrap.innerHTML = "";
+  demoList.forEach(item=>{
+    const div = document.createElement("div");
+    div.className="demo-card";
+    div.onclick=()=>{
+      document.getElementById("inpBatch").value = item.batch_no;
+      switchView('query');
+      setTimeout(()=>doQuery(),200);
+    };
+    const prodKey = "prod_name_"+currentLang;
+    div.innerHTML = `
+      <div class="demo-tag">DEMO｜演示｜KASUS DEMONSTRASI</div>
+      <div><strong>${item.batch_no}</strong></div>
+      <div>LPPH: ${item.lpph_no}</div>
+      <div>${item[prodKey]}</div>
+      <div>HS-Code: ${item.hs_code}</div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+async function doQuery(){
+  await loadDB();
+  const batch = document.getElementById("inpBatch").value.trim();
+  const lpph = document.getElementById("inpLpph").value.trim();
+  const resultCard = document.getElementById("resultCard");
+  const resultHtml = document.getElementById("resultHtml");
+  const qrWrap = document.getElementById("qrcode");
+  qrWrap.innerHTML = "";
+  hitQueryData = null;
+  document.getElementById("pdfBtn").style.display="none";
+  if(!batch && !lpph){
+    alert(pageText[currentLang].noRecord);return;
+  }
+  let found = null;
+  for(let row of memDB){
+    if((batch && row.batch_no===batch) || (lpph && row.lpph_no===lpph)){
+      found = {...row};break;
+    }
+  }
+  resultCard.classList.remove("hide");
+  if(!found){
+    resultHtml.innerHTML = `<div class="empty-text">${pageText[currentLang].noRecord}</div>`;
+    document.getElementById("demoTopTag").style.display="none";
+    return;
+  }
+  hitQueryData = found;
+  document.getElementById("pdfBtn").style.display="inline-block";
+  if(found.is_demo===1) document.getElementById("demoTopTag").style.display="block";
+  else document.getElementById("demoTopTag").style.display="none";
+  //=====公网URL，生成海外可扫二维码=====
+  const baseUrl = window.location.origin + window.location.pathname;
+  const qrUrl = baseUrl + "?batch=" + encodeURIComponent(found.batch_no);
+  new QRCode(qrWrap,{text:qrUrl,width:220,height:220,correctLevel:QRCode.CorrectLevel.H});
+  renderQueryResult(found);
+}
+
+function renderQueryResult(d){
+  const t = pageText[currentLang];
+  const attList = JSON.parse(d.attach_json||"[]");
+  let attachHtml = "";
+  attList.forEach(att=>{
+    const nk = "name_"+currentLang;
+    attachHtml += `<div class="attach-item">📎 <a href="${att.url}" target="_blank">${att[nk]||att.name_zh}</a></div>`;
+  });
+  const compKey = "comp_"+currentLang;
+  const compAddrKey = "comp_addr_"+currentLang;
+  const prodKey = "prod_name_"+currentLang;
+  const halalIssuerKey = "halal_issuer_"+currentLang;
+  const halalStatusKey = "halal_status_"+currentLang;
+  const lpphIssuerKey = "lpph_issuer_"+currentLang;
+  const lpphResultKey = "lpph_result_"+currentLang;
+  const sinswKey = "sinsw_submit_"+currentLang;
+  const summaryKey = "summary_"+currentLang;
+  document.getElementById("resultHtml").innerHTML = `
+    <div id="pdfContentWrap">
+      <h4>${t.blockBase}</h4>
+      <table>
+        <tr><td>${t.exporter}</td><td>${d[compKey]}</td></tr>
+        <tr><td>${t.exporterAddr}</td><td>${d[compAddrKey]}</td></tr>
+        <tr><td>${t.nibNo}</td><td>${d.nib_no||"-"}</td></tr>
+        <tr><td>${t.product}</td><td>${d[prodKey]}</td></tr>
+        <tr><td>${t.hsCode}</td><td>${d.hs_code}</td></tr>
+        <tr><td>${t.grossWeight}</td><td>${d.gross_weight||"-"}</td></tr>
+        <tr><td>${t.netWeight}</td><td>${d.net_weight||"-"}</td></tr>
+        <tr><td>${t.containerNo}</td><td>${d.container_no||"-"}</td></tr>
+        <tr><td>${t.sealNo}</td><td>${d.seal_no||"-"}</td></tr>
+      </table>
+      <div class="divider-line"></div>
+      <h4>${t.blockHalal}</h4>
+      <table>
+        <tr><td>${t.halalCertNo}</td><td>${d.halal_cert_no||"-"}</td></tr>
+        <tr><td>${t.halalIssuer}</td><td>${d[halalIssuerKey]}</td></tr>
+        <tr><td>${t.halalIssueDate}</td><td>${d.halal_issue_date||"-"}</td></tr>
+        <tr><td>${t.halalValidUntil}</td><td>${d.halal_valid_until||"-"}</td></tr>
+        <tr><td>${t.halalStatus}</td><td>${d[halalStatusKey]}</td></tr>
+      </table>
+      <div class="divider-line"></div>
+      <h4>${t.blockLpph}</h4>
+      <table>
+        <tr><td>${t.lpphIssuer}</td><td>${d[lpphIssuerKey]}</td></tr>
+        <tr><td>${t.lpphIssueDate}</td><td>${d.lpph_issue_date||"-"}</td></tr>
+        <tr><td>${t.lpphResult}</td><td>${d[lpphResultKey]}</td></tr>
+        <tr><td>${t.sinswSubmit}</td><td>${d[sinswKey]}</td></tr>
+      </table>
+      <div class="divider-line"></div>
+      <h4>${t.blockSjph}</h4>
+      <table>
+        <tr><td>${t.sjphVer}</td><td>${d.sjph_version||"-"}</td></tr>
+        <tr><td>${t.halalSupervisor}</td><td>${d.halal_supervisor||"-"}</td></tr>
+      </table>
+      <div class="divider-line"></div>
+      <h4>${t.blockAttach}</h4>
+      ${attachHtml||"<div>-</div>"}
+      <div class="divider-line"></div>
+      <p><strong>${t.summary}：</strong>${d[summaryKey]}</p>
+    </div>
+  `;
+  document.getElementById("queryDisclaimer").innerHTML = pageText[currentLang].disclaimer;
+}
+
+function exportPdf(){
+  if(!hitQueryData) return;
+  const el = document.getElementById("pdfContentWrap");
+  const opt = {
+    margin:12,filename:`Trace_${hitQueryData.batch_no}.pdf`,
+    image:{type:"jpeg",quality:0.95},
+    html2canvas:{scale:2},
+    jsPDF:{unit:"mm",format:"a4",orientation:"portrait"}
+  };
+  html2pdf().set(opt).from(el).save();
+}
+
+window.onload = function(){
+  loadDB();
+};
+</script>
+</body>
+</html>
